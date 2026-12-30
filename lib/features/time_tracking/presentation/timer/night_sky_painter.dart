@@ -5,6 +5,7 @@ import 'package:time_manager/core/painting/spark.dart';
 
 class NightSkyPainter extends CustomPainter {
   const NightSkyPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 400, size.height / 464);

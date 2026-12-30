@@ -3,9 +3,15 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/formatting/duration_format.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/domain/statistics.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/statistics.dart';
 
 class DailyBars extends StatelessWidget {
+  final PeriodReport report;
+  final bool weekly;
+  final Color accent;
+  final DateTime? selected;
+  final ValueChanged<DateTime> onDay;
+
   const DailyBars({
     super.key,
     required this.report,
@@ -14,11 +20,6 @@ class DailyBars extends StatelessWidget {
     required this.selected,
     required this.onDay,
   });
-  final PeriodReport report;
-  final bool weekly;
-  final Color accent;
-  final DateTime? selected;
-  final ValueChanged<DateTime> onDay;
 
   @override
   Widget build(BuildContext context) {

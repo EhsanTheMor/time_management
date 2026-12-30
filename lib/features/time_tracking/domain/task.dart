@@ -1,68 +1,67 @@
-import 'package:time_manager/features/time_tracking/domain/time_interval.dart';
-import 'package:time_manager/features/time_tracking/domain/time_session.dart';
+import 'package:time_manager/features/time_tracking/domain/session.dart';
 
-/// Fields the user can supply when creating or editing a task.
-typedef TaskDetails = ({String name, int minutes});
+enum GoalPeriod { daily, weekly, monthly }
 
-/// Tasks are immutable. Editing one creates a new value with the same ID.
-final class Task {
-  Task({
-    required this.id,
+final class TaskDetails {
+  final String name;
+  final int minutes;
+  final Map<GoalPeriod, int> goals;
+
+  const TaskDetails({
     required this.name,
     this.minutes = 0,
-    this.done = false,
-    this.archived = false,
-    Map<DateTime, Duration> legacyDaily = const {},
-    List<TimeSession> sessions = const [],
-  }) : legacyDaily = Map.unmodifiable(legacyDaily),
-       sessions = List.unmodifiable(sessions) {
-    if (name.trim().isEmpty || minutes < 0 || minutes > maxMinutes) {
-      throw ArgumentError('Invalid task name or estimate');
-    }
-    if (legacyDaily.values.any((time) => time.isNegative)) {
-      throw ArgumentError('Tracked time cannot be negative');
-    }
-  }
+    this.goals = const {},
+  });
+}
 
+final class Task {
   static const maxMinutes = 99999;
 
   final int id;
   final String name;
   final int minutes;
+  final int? timerMinutes;
+
+  /// Target minutes per calendar period. Omitted periods have no goal.
+  final Map<GoalPeriod, int> goals;
   final bool done;
   final bool archived;
 
-  /// Older records only have a day and total. Keep them separate from sessions.
+  /// Older records only have a day and total.
   final Map<DateTime, Duration> legacyDaily;
-  final List<TimeSession> sessions;
-  late final Map<DateTime, Duration> daily = _dailyTotals();
+  final List<Session> sessions;
 
-  Map<DateTime, Duration> _dailyTotals() {
-    final days = {...legacyDaily};
-    for (final session in sessions) {
-      splitByDay(session.start, session.end).forEach((day, time) {
-        days[day] = (days[day] ?? Duration.zero) + time;
-      });
-    }
-    return Map.unmodifiable(days);
-  }
-
-  late final Duration total = daily.values.fold(Duration.zero, (a, b) => a + b);
-
-  bool get selectable => !done && !archived;
+  Task({
+    required this.id,
+    required this.name,
+    this.minutes = 0,
+    this.timerMinutes,
+    Map<GoalPeriod, int> goals = const {},
+    this.done = false,
+    this.archived = false,
+    Map<DateTime, Duration> legacyDaily = const {},
+    List<Session> sessions = const [],
+  }) : goals = Map.unmodifiable(goals),
+       legacyDaily = Map.unmodifiable(legacyDaily),
+       sessions = List.unmodifiable(sessions);
 
   Task copyWith({
-    TaskDetails? details,
+    String? name,
+    int? minutes,
+    int? timerMinutes,
+    Map<GoalPeriod, int>? goals,
     bool? done,
     bool? archived,
-    TimeSession? session,
+    List<Session>? sessions,
   }) => Task(
     id: id,
-    name: details?.name ?? name,
-    minutes: details?.minutes ?? minutes,
+    name: name ?? this.name,
+    minutes: minutes ?? this.minutes,
+    timerMinutes: timerMinutes ?? this.timerMinutes,
+    goals: goals ?? this.goals,
     done: done ?? this.done,
     archived: archived ?? this.archived,
     legacyDaily: legacyDaily,
-    sessions: session == null ? sessions : [...sessions, session],
+    sessions: sessions ?? this.sessions,
   );
 }

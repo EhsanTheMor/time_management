@@ -1,29 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/application/tracking_controller.dart';
-import 'package:time_manager/features/time_tracking/domain/statistics.dart';
 import 'package:time_manager/features/time_tracking/presentation/statistics/period_chart.dart';
 import 'package:time_manager/features/time_tracking/presentation/statistics/record_row.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/statistics.dart';
+import 'package:time_manager/features/time_tracking/view_model/tracking_view_model.dart';
 
 class StatisticsSheet extends StatelessWidget {
-  const StatisticsSheet({super.key, required this.controller});
-  final TrackingController controller;
+  final TrackingViewModel viewModel;
 
-  static Future<void> show(
-    BuildContext context,
-    TrackingController controller,
-  ) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    constraints: const BoxConstraints(maxWidth: 900),
-    backgroundColor: Colors.white,
-    clipBehavior: Clip.antiAlias,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    builder: (_) => StatisticsSheet(controller: controller),
-  );
+  const StatisticsSheet({super.key, required this.viewModel});
+
+  static Future<void> show(BuildContext context, TrackingViewModel viewModel) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        constraints: const BoxConstraints(maxWidth: 900),
+        backgroundColor: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (_) => StatisticsSheet(viewModel: viewModel),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -62,11 +61,11 @@ class StatisticsSheet extends StatelessWidget {
             ),
             Expanded(
               child: ListenableBuilder(
-                listenable: controller,
+                listenable: viewModel,
                 builder: (context, _) {
-                  final data = Statistics(controller.state);
+                  final data = viewModel.statistics;
                   return ValueListenableBuilder(
-                    valueListenable: controller.now,
+                    valueListenable: viewModel.now,
                     builder: (context, now, _) {
                       final live = data.current(now);
                       final count =

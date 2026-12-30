@@ -3,8 +3,9 @@ import 'package:time_manager/core/formatting/duration_format.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
 
 class DashboardHeader extends StatelessWidget {
-  const DashboardHeader({super.key, required this.today});
   final Duration today;
+
+  const DashboardHeader({super.key, required this.today});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -42,7 +43,7 @@ class DashboardHeader extends StatelessWidget {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
-                    'Time Manager',
+                    'Arvand',
                     style: TextStyle(
                       fontSize: narrow ? 18 : 21,
                       letterSpacing: -.6,

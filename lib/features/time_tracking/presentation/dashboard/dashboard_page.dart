@@ -1,20 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/application/tracking_controller.dart';
-import 'package:time_manager/features/time_tracking/domain/tracking_reports.dart';
 import 'package:time_manager/features/time_tracking/presentation/dashboard/dashboard_header.dart';
 import 'package:time_manager/features/time_tracking/presentation/statistics/statistics_sheet.dart';
 import 'package:time_manager/features/time_tracking/presentation/tasks/task_board.dart';
+import 'package:time_manager/features/time_tracking/view_model/tracking_view_model.dart';
 
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key, required this.controller});
-  final TrackingController controller;
+  final TrackingViewModel viewModel;
+
+  const DashboardPage({super.key, required this.viewModel});
 
   @override
   Widget build(BuildContext context) => Scaffold(
     floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: () => StatisticsSheet.show(context, controller),
+      onPressed: () => StatisticsSheet.show(context, viewModel),
       backgroundColor: AppColors.violet,
       foregroundColor: Colors.white,
       elevation: 4,
@@ -27,9 +27,9 @@ class DashboardPage extends StatelessWidget {
     ),
     body: SafeArea(
       child: ListenableBuilder(
-        listenable: controller,
+        listenable: viewModel,
         builder: (context, _) {
-          final warning = switch (controller.storage) {
+          final warning = switch (viewModel.storage) {
             StorageStatus.ready => null,
             StorageStatus.readFailed => 'Local storage unavailable. Changes will only last for this visit.',
             StorageStatus.writeFailed =>
@@ -38,9 +38,9 @@ class DashboardPage extends StatelessWidget {
           return Column(
             children: [
               ValueListenableBuilder(
-                valueListenable: controller.now,
+                valueListenable: viewModel.now,
                 builder: (context, now, _) =>
-                    DashboardHeader(today: controller.state.today(now)),
+                    DashboardHeader(today: viewModel.reports.today(now)),
               ),
               if (warning != null)
                 Padding(
@@ -56,7 +56,7 @@ class DashboardPage extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 844),
-                    child: TaskBoard(controller: controller),
+                    child: TaskBoard(viewModel: viewModel),
                   ),
                 ),
               ),

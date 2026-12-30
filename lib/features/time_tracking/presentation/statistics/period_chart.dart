@@ -1,19 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/formatting/duration_format.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/domain/statistics.dart';
 import 'package:time_manager/features/time_tracking/presentation/statistics/daily_bars.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/statistics.dart';
 
 class PeriodChart extends StatefulWidget {
+  final Statistics data;
+  final Period period;
+  final DateTime now;
+
   const PeriodChart({
     super.key,
     required this.data,
     required this.period,
     required this.now,
   });
-  final Statistics data;
-  final Period period;
-  final DateTime now;
 
   @override
   State<PeriodChart> createState() => _PeriodChartState();

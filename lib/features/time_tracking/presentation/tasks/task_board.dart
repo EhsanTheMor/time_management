@@ -1,30 +1,32 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/application/tracking_controller.dart';
 import 'package:time_manager/features/time_tracking/domain/task.dart';
-import 'package:time_manager/features/time_tracking/domain/tracking_reports.dart';
 import 'package:time_manager/features/time_tracking/presentation/tasks/checklist_painter.dart';
 import 'package:time_manager/features/time_tracking/presentation/tasks/general_focus_tile.dart';
 import 'package:time_manager/features/time_tracking/presentation/tasks/task_dialog.dart';
 import 'package:time_manager/features/time_tracking/presentation/tasks/task_row.dart';
 import 'package:time_manager/features/time_tracking/presentation/timer/focus_timer.dart';
+import 'package:time_manager/features/time_tracking/view_model/commands/task_commands.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/task_queries.dart';
+import 'package:time_manager/features/time_tracking/view_model/tracking_view_model.dart';
 
 class TaskBoard extends StatelessWidget {
-  const TaskBoard({super.key, required this.controller});
-  final TrackingController controller;
+  final TrackingViewModel viewModel;
+
+  const TaskBoard({super.key, required this.viewModel});
 
   Future<void> _edit(BuildContext context, [Task? task]) async {
     final details = await TaskDialog.show(context, task: task);
     if (details == null || !context.mounted) return;
     if (task == null) {
-      controller.add(details);
+      viewModel.execute(AddTask(details));
     } else {
-      controller.edit(task.id, details);
+      viewModel.execute(EditTask(task.id, details));
     }
   }
 
   void _remove(BuildContext context, Task task) {
-    controller.archive(task.id);
+    viewModel.execute(DeleteTask(task.id));
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
@@ -32,26 +34,25 @@ class TaskBoard extends StatelessWidget {
           content: const Text('Task removed. Records stay in Statistics.'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => controller.unarchive(task.id),
+            onPressed: () => viewModel.execute(RestoreTask(task.id)),
           ),
         ),
       );
   }
 
   Widget _row(BuildContext context, Task task) {
-    final state = controller.state;
-    final running = task.id == state.selectedId && state.running;
+    final running = viewModel.timer.isRunning(task.id);
 
     void openTimer() {
       Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => FocusTimer(controller: controller, taskId: task.id),
+          builder: (_) => FocusTimer(viewModel: viewModel, taskId: task.id),
         ),
       );
     }
 
     Widget row(DateTime now) {
-      final duration = state.taskTime(task, now);
+      final duration = viewModel.reports.taskTime(task.id, now);
       if (task.id == 0) {
         return GeneralFocusTile(
           name: task.name,
@@ -65,25 +66,24 @@ class TaskBoard extends StatelessWidget {
         task: task,
         running: running,
         duration: duration,
-        onComplete: () => controller.toggleCompletion(task.id),
+        onComplete: () => viewModel.execute(ToggleCompletion(task.id)),
         onEdit: () => _edit(context, task),
         onOpen: openTimer,
         onRemove: () => _remove(context, task),
       );
     }
 
-    if (!running) return row(controller.now.value);
+    if (!running) return row(viewModel.now.value);
     return ValueListenableBuilder(
-      valueListenable: controller.now,
+      valueListenable: viewModel.now,
       builder: (context, now, _) => row(now),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = controller.state;
-    final open = state.tasks.where((t) => !t.done).toList();
-    final done = state.tasks.where((t) => t.done).toList();
+    final open = viewModel.query(const ListTasks(done: false));
+    final done = viewModel.query(const ListTasks(done: true));
     return LayoutBuilder(
       builder: (context, box) {
         final narrow = box.maxWidth < 550;
@@ -115,7 +115,7 @@ class TaskBoard extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               ValueListenableBuilder(
-                                valueListenable: controller.now,
+                                valueListenable: viewModel.now,
                                 builder: (context, now, _) {
                                   final dates = MaterialLocalizations.of(
                                     context,
@@ -149,7 +149,7 @@ class TaskBoard extends StatelessWidget {
                         top: narrow ? 20 : 26,
                         bottom: 6,
                       ),
-                      child: _row(context, state.items.first),
+                      child: _row(context, viewModel.query(const GetTask(0))),
                     ),
                   ),
                   if (open.isEmpty && done.isEmpty)

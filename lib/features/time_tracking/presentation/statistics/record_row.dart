@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/formatting/duration_format.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/domain/statistics.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/statistics.dart';
 
 class RecordRow extends StatelessWidget {
-  const RecordRow({super.key, required this.record});
   final TimeRecord record;
+
+  const RecordRow({super.key, required this.record});
 
   String _description(MaterialLocalizations dates) {
     final start = record.date;

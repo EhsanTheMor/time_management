@@ -6,6 +6,11 @@ import 'package:time_manager/features/time_tracking/domain/task.dart';
 enum _TaskAction { edit, remove }
 
 class TaskRow extends StatelessWidget {
+  final Task task;
+  final bool running;
+  final Duration duration;
+  final VoidCallback onComplete, onEdit, onOpen, onRemove;
+
   const TaskRow({
     super.key,
     required this.task,
@@ -17,14 +22,10 @@ class TaskRow extends StatelessWidget {
     required this.onRemove,
   });
 
-  final Task task;
-  final bool running;
-  final Duration duration;
-  final VoidCallback onComplete, onEdit, onOpen, onRemove;
-
   @override
   Widget build(BuildContext context) {
     final estimate = task.minutes > 0 ? ' / ${task.minutes} min' : '';
+    final goals = task.goals;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Material(
@@ -73,6 +74,21 @@ class TaskRow extends StatelessWidget {
                           fontSize: 14,
                         ),
                       ),
+                      if (goals.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 2,
+                          children: [
+                            if (goals[GoalPeriod.daily] case final minutes?)
+                              _goal('$minutes min/day'),
+                            if (goals[GoalPeriod.weekly] case final minutes?)
+                              _goal('$minutes min/week'),
+                            if (goals[GoalPeriod.monthly] case final minutes?)
+                              _goal('$minutes min/month'),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -111,4 +127,13 @@ class TaskRow extends StatelessWidget {
       ),
     );
   }
+
+  Widget _goal(String label) => Text(
+    label,
+    style: const TextStyle(
+      fontSize: 13,
+      color: AppColors.violet,
+      fontWeight: FontWeight.w600,
+    ),
+  );
 }

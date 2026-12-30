@@ -5,31 +5,38 @@ import 'package:time_manager/features/time_tracking/presentation/timer/night_sky
 import 'package:time_manager/features/time_tracking/presentation/timer/timer_dial.dart';
 
 class TimerPanel extends StatelessWidget {
+  final String name, notice;
+  final int minutes;
+  final int? timerMinutes;
+  final Duration elapsed, tracked;
+  final bool running, stopped, countdown, finished;
+  final VoidCallback? onToggle, onStartTimer;
+
   const TimerPanel({
     super.key,
     required this.name,
     required this.minutes,
+    required this.timerMinutes,
+    required this.countdown,
+    required this.finished,
     required this.elapsed,
     required this.tracked,
     required this.running,
     required this.stopped,
     required this.onToggle,
+    required this.onStartTimer,
     required this.notice,
   });
-  final String name, notice;
-  final int minutes;
-  final Duration elapsed, tracked;
-  final bool running, stopped;
-  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final height = MediaQuery.sizeOf(context).height;
-      final diameter = (height * .51)
-          .clamp(215.0, 388.0)
+      final compact = height < 660;
+      final diameter = (height * (compact ? .35 : .45))
+          .clamp(180.0, 388.0)
           .clamp(0.0, (box.maxWidth - 44).clamp(0.0, double.infinity));
-      final gap = height < 660 ? 16.0 : 30.0;
+      final gap = compact ? 10.0 : 22.0;
       return Column(
         children: [
           Container(
@@ -84,35 +91,18 @@ class TimerPanel extends StatelessWidget {
                         elapsed: elapsed,
                         running: running,
                         stopped: stopped,
+                        countdownMinutes: countdown ? timerMinutes : null,
+                        finished: finished,
                         diameter: diameter,
                       ),
                     ),
                     SizedBox(height: gap + 10),
                     Center(
-                      child: SizedBox(
-                        width: 258,
-                        child: FilledButton.icon(
-                          onPressed: onToggle,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(120, 60),
-                            foregroundColor: const Color(0xFF192543),
-                            backgroundColor: running
-                                ? const Color(0xFFFFADA5)
-                                : AppColors.mint,
-                            shape: const StadiumBorder(),
-                            textStyle: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          icon: Icon(
-                            running
-                                ? Icons.stop_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 30,
-                          ),
-                          label: Text(running ? 'Stop' : 'Start'),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: running ? 258 : 400,
                         ),
+                        child: _controls(),
                       ),
                     ),
                   ],
@@ -133,4 +123,75 @@ class TimerPanel extends StatelessWidget {
       );
     },
   );
+
+  Widget _controls() {
+    final style = FilledButton.styleFrom(
+      minimumSize: const Size(0, 60),
+      padding: const EdgeInsets.all(8),
+      foregroundColor: const Color(0xFF192543),
+      backgroundColor: running ? const Color(0xFFFFADA5) : AppColors.mint,
+      shape: const StadiumBorder(),
+      textStyle: TextStyle(
+        fontSize: running ? 20 : 16,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    if (running) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          onPressed: onToggle,
+          style: style,
+          icon: const Icon(Icons.stop_rounded, size: 30),
+          label: const Text('Stop'),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          flex: 6,
+          child: OutlinedButton.icon(
+            onPressed: onStartTimer,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 60),
+              padding: const EdgeInsets.all(8),
+              foregroundColor: Colors.white,
+              side: const BorderSide(color: Color(0xBBFFFFFF)),
+              shape: const StadiumBorder(),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            icon: const Icon(Icons.timer_outlined, size: 21),
+            label: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Start timer', textAlign: TextAlign.center),
+                if (timerMinutes != null)
+                  Text(
+                    '$timerMinutes min',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 5,
+          child: FilledButton.icon(
+            onPressed: onToggle,
+            style: style,
+            icon: const Icon(Icons.play_arrow_rounded, size: 25),
+            label: const Text('Start'),
+          ),
+        ),
+      ],
+    );
+  }
 }

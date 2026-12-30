@@ -1,9 +1,26 @@
-# Time Manager
+# Arvand
 
 Open a task or General focus and press **Start**. Press **Stop** to save the session.
 Browsing another task, going back or restarting the app keeps the timer running.
 Starting another timer logs the current interval first. Starting a completed task
 reopens it. Removing a task preserves its records.
+
+For a countdown, tap **Start timer**. The first time, enter whole minutes and
+tap **Save & start**. Later taps start the saved duration immediately. Use the
+gear at the bottom right to change a task’s duration without starting it.
+Both modes show a single **Stop** button while running. Stopping early or switching tasks saves
+only elapsed time. A completed countdown saves the requested duration, even if
+the app resumes or reopens much later.
+
+On Android and iOS, allow notifications when you start the countdown to receive
+a lock-screen alert. Android may also ask for alarms and reminders access.
+Without it the alert can arrive late. A powered-off phone cannot alert until
+it is back on. The app uses the saved deadline to record the session either way.
+
+When creating or editing a task, enter an optional total estimate and any daily,
+weekly or monthly goals in minutes. Clear a field to remove that target.
+The timer shows live progress for today, the Monday–Sunday week and the calendar
+month. Reaching a goal leaves the timer running.
 
 Open **Statistics** from the floating button at the bottom of the task list or
 the chart icon on the timer screen. The drawer shows Monday–Sunday weeks and
@@ -13,6 +30,7 @@ The list below the charts always shows all records, newest first.
 ## Local development
 
 Use a Flutter SDK with Dart 3.14.4 or a compatible later 3.x release.
+Android builds require Android SDK Platform 37 or later.
 
 ```sh
 flutter pub get
@@ -27,48 +45,57 @@ see previously saved web sessions. For other targets, check `flutter devices` an
 
 ```text
 lib/
-  main.dart                     Connect the storage adapter and controller
+  main.dart                     Inject TaskRepository into TrackingViewModel
   app/                          MaterialApp, lifecycle and timer refreshes
   core/                         Shared theme, duration format and painting
   features/time_tracking/
-    domain/                     Tasks, session transitions and daily reports
-    application/                Controller, storage status and repository interface
-    data/                       SharedPreferences adapter and v1 codec
+    domain/                     Immutable Task, Session and TrackingState models
+    view_model/
+      tracking_view_model.dart  Execute commands, answer queries and notify widgets
+      commands/                 Add, edit, complete, delete, restore and time tasks
+      queries/                  List tasks, read timers and calculate statistics
+    data/                       Task storage, v1 codec and local notification adapter
     presentation/
       dashboard/                Home page, daily total and statistics button
       tasks/                    Task list, editor and general focus shortcut
-      timer/                    Task timer page, Start and Stop controls, dial and artwork
+      timer/                    Timer page, controls, dial and artwork
       statistics/               Bottom sheet, interactive charts and record list
 test/features/time_tracking/    Tests by layer and in-memory repository
 ```
 
-### How a timer change works
+### Commands and queries
 
-1. A widget calls a command on `TrackingController` with the task ID.
-2. The controller reads the injected clock and applies the command to `Tracker`.
-   The domain returns a new immutable snapshot. For example, switching tasks
-   records the old interval before changing the active task.
-3. The controller publishes the snapshot and queues a write through `TrackingRepository`.
-   Only one write runs at a time. A later successful save includes any earlier failed edits.
-4. During a session, the summary, timer and active row subscribe to the clock
-   separately. Ticks update the display without saving or rebuilding the whole list.
+Widgets send commands and read results through `TrackingViewModel`.
 
-### Adding a capability
+```dart
+viewModel.execute(const AddTask(TaskDetails(
+  name: 'Read',
+  goals: {GoalPeriod.daily: 25, GoalPeriod.weekly: 125},
+)));
+final tasks = viewModel.query(const ListTasks(done: false));
+viewModel.execute(DeleteTask(tasks.last.id));
+```
 
-- Keep rules that must change together in one domain operation. Add tests for it
-  under `test/features/time_tracking/domain`. Domain code uses plain Dart.
-- Bind user actions in the controller and keep rendering, navigation and dialogs
-  in presentation. Use the injected clock to test time-dependent commands.
-- To change persistence, implement `TrackingRepository` and inject it in `main.dart`.
-  Keep storage keys, serialized data and plugin imports out of widgets.
-- Give an independent feature its own directory under `lib/features/`. Add layers
-  as needed. Keep reusable, feature-independent code in `core/`.
+A command produces a new `TrackingState`. The view model publishes it immediately
+and queues one save. Switching timers saves the previous session and the new start
+time together. A later successful save includes any earlier failed edits.
+
+Queries read the current state without saving or notifying listeners. The clock
+updates live durations separately so the task list stays still between edits.
+
+### Changing storage
+
+Implement `TaskRepository.load` and `save` in `data/` and inject the implementation
+in `main.dart`. The app currently uses `PreferencesTaskRepository`. A SQLite or
+remote implementation can use the same interface.
 
 ### Storage compatibility
 
 The existing `time_manager.v1` record holds an ordered task list, the selected index,
 the start timestamp and paused duration. Task zero is the general timer. The v1
 codec derives IDs from list positions, so sort the displayed tasks separately.
+Optional `timerMinutes` values store each task’s preset. The optional
+`countdownEnd` timestamp marks a running countdown in milliseconds since epoch.
 Archive tasks to preserve IDs and history. Changing stored order or removing rows
 requires a migration. The storage test includes an original-format example.
 

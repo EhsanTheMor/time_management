@@ -5,18 +5,22 @@ import 'package:time_manager/core/formatting/duration_format.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
 
 class TimerDial extends StatelessWidget {
+  final Duration elapsed;
+  final bool running;
+  final double diameter;
+  final bool stopped;
+  final int? countdownMinutes;
+  final bool finished;
+
   const TimerDial({
     super.key,
     required this.elapsed,
     required this.running,
     required this.diameter,
     required this.stopped,
+    this.countdownMinutes,
+    this.finished = false,
   });
-
-  final Duration elapsed;
-  final bool running;
-  final double diameter;
-  final bool stopped;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +29,11 @@ class TimerDial extends StatelessWidget {
       height: diameter,
       child: FittedBox(
         child: CustomPaint(
-          painter: _Dial(elapsed.inSeconds % 60),
+          painter: _Dial(
+            countdownMinutes == null
+                ? (elapsed.inSeconds % 60) / 60
+                : elapsed.inSeconds / (countdownMinutes! * 60),
+          ),
           child: SizedBox.square(
             dimension: 276,
             child: Stack(
@@ -53,7 +61,11 @@ class TimerDial extends StatelessWidget {
                 Positioned(
                   top: 172,
                   child: Text(
-                    running
+                    finished
+                        ? 'FINISHED'
+                        : countdownMinutes != null
+                        ? 'TIME LEFT'
+                        : running
                         ? 'FOCUSING'
                         : stopped
                         ? 'STOPPED'
@@ -76,8 +88,9 @@ class TimerDial extends StatelessWidget {
 }
 
 class _Dial extends CustomPainter {
-  const _Dial(this.second);
-  final int second;
+  final double fraction;
+
+  const _Dial(this.fraction);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -105,7 +118,7 @@ class _Dial extends CustomPainter {
       );
       canvas.rotate(math.pi / 30);
     }
-    final angle = second * math.pi / 30;
+    final angle = fraction * math.pi * 2;
     canvas.drawArc(
       const Rect.fromLTWH(-135, -135, 270, 270),
       -math.pi / 2,
@@ -129,5 +142,5 @@ class _Dial extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Dial oldDelegate) => second != oldDelegate.second;
+  bool shouldRepaint(_Dial oldDelegate) => fraction != oldDelegate.fraction;
 }

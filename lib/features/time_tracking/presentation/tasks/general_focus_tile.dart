@@ -6,6 +6,11 @@ import 'package:time_manager/core/painting/spark.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
 
 class GeneralFocusTile extends StatelessWidget {
+  final String name;
+  final Duration duration;
+  final bool running;
+  final VoidCallback onOpen;
+
   const GeneralFocusTile({
     super.key,
     required this.name,
@@ -13,10 +18,6 @@ class GeneralFocusTile extends StatelessWidget {
     required this.running,
     required this.onOpen,
   });
-  final String name;
-  final Duration duration;
-  final bool running;
-  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) => Semantics(

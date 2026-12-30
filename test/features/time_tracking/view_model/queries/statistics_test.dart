@@ -1,23 +1,32 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:time_manager/features/time_tracking/domain/statistics.dart';
+import 'package:time_manager/features/time_tracking/domain/session.dart';
 import 'package:time_manager/features/time_tracking/domain/task.dart';
-import 'package:time_manager/features/time_tracking/domain/tracker.dart';
+import 'package:time_manager/features/time_tracking/domain/tracking_state.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/statistics.dart';
+import 'package:time_manager/features/time_tracking/view_model/queries/tracking_reports.dart';
 
 void main() {
   test('each stop makes one record, newest first, even after task removal', () {
     final start = DateTime(2026, 6, 10, 9);
     final second = DateTime(2026, 6, 10, 12);
     final end = second.add(const Duration(minutes: 11));
-    final state = Tracker()
-        .add((name: 'Study', minutes: 30), start)
-        .toggleTimer(1, start)
-        .toggleTimer(1, start.add(const Duration(minutes: 9)))
-        .toggleTimer(1, second)
-        .toggleTimer(1, end)
-        .archive(1, end);
-    final stats = Statistics(state);
-    expect(state.running, isFalse);
-    expect(state.hasSession, isFalse);
+    final state = TrackingState(
+      tasks: [
+        ...TrackingState.initial().tasks,
+        Task(
+          id: 1,
+          name: 'Study',
+          minutes: 30,
+          archived: true,
+          sessions: [
+            Session(start, start.add(const Duration(minutes: 9))),
+            Session(second, end),
+          ],
+        ),
+      ],
+    );
+    final stats = Statistics(TrackingReports(state));
+    expect(stats.current(end), isNull);
     expect(stats.records.map((r) => r.date), [second, start]);
     expect(stats.records.first.end, end);
     expect(stats.records.first.duration, const Duration(minutes: 11));
@@ -28,9 +37,16 @@ void main() {
   test('a session crossing Sunday and month end appears once and splits on both charts', () {
     final start = DateTime(2026, 5, 31, 23, 50);
     final end = DateTime(2026, 6, 1, 0, 20);
-    final active = Tracker().start(start);
-    for (final state in [active, active.finish(end)]) {
-      final stats = Statistics(state);
+    final general = TrackingState.initial().tasks.first;
+    for (final state in [
+      TrackingState(tasks: [general], startedAt: start),
+      TrackingState(
+        tasks: [
+          general.copyWith(sessions: [Session(start, end)]),
+        ],
+      ),
+    ]) {
+      final stats = Statistics(TrackingReports(state));
       for (final period in Period.values) {
         final previous = stats.report(period, end, offset: -1);
         final current = stats.report(period, end);
@@ -40,7 +56,7 @@ void main() {
         expect(current.days.first.time, const Duration(minutes: 20));
         expect(current.days.first.day, DateTime(2026, 6, 1));
       }
-      if (state.running) {
+      if (state.startedAt != null) {
         expect(stats.current(end)!.duration, const Duration(minutes: 30));
         expect(stats.records, isEmpty);
       } else {
@@ -51,7 +67,7 @@ void main() {
   });
 
   test('periods cover leap days and year rollover', () {
-    final stats = Statistics(Tracker());
+    final stats = Statistics(TrackingReports(TrackingState.initial()));
     final yearEnd = stats.report(Period.week, DateTime(2026, 12, 30));
     expect(yearEnd.days.first.day, DateTime(2026, 12, 28));
     expect(yearEnd.days.last.day, DateTime(2027, 1, 3));
@@ -77,16 +93,17 @@ void main() {
   test('old totals and newly timed sessions count once each', () {
     final start = DateTime(2026, 5, 1, 9);
     final end = start.add(const Duration(minutes: 15));
-    final state = Tracker.restore(
-      items: [
+    final state = TrackingState(
+      tasks: [
         Task(
           id: 0,
           name: 'General focus',
+          sessions: [Session(start, end)],
           legacyDaily: {DateTime(2026, 5): const Duration(minutes: 5)},
         ),
       ],
-    ).start(start).finish(end);
-    final stats = Statistics(state);
+    );
+    final stats = Statistics(TrackingReports(state));
     expect(stats.records.length, 2);
     expect(stats.records.last.isDailyTotal, isTrue);
     expect(stats.records.first.isDailyTotal, isFalse);

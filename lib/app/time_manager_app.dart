@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:time_manager/core/theme/app_theme.dart';
-import 'package:time_manager/features/time_tracking/application/tracking_controller.dart';
 import 'package:time_manager/features/time_tracking/presentation/dashboard/dashboard_page.dart';
+import 'package:time_manager/features/time_tracking/view_model/tracking_view_model.dart';
 
 class TimeManagerApp extends StatefulWidget {
-  /// Takes ownership of [controller] for the lifetime of the application.
-  const TimeManagerApp({super.key, required this.controller});
+  final TrackingViewModel viewModel;
 
-  final TrackingController controller;
+  /// Takes ownership of [viewModel] for the lifetime of the application.
+  const TimeManagerApp({super.key, required this.viewModel});
 
   @override
   State<TimeManagerApp> createState() => _TimeManagerAppState();
@@ -26,13 +26,13 @@ class _TimeManagerAppState extends State<TimeManagerApp> {
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _refresh());
   }
 
-  void _refresh() => widget.controller.refreshTime();
+  void _refresh() => widget.viewModel.refreshTime();
 
   @override
   void didUpdateWidget(TimeManagerApp oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.dispose();
+    if (oldWidget.viewModel != widget.viewModel) {
+      oldWidget.viewModel.dispose();
     }
   }
 
@@ -40,7 +40,7 @@ class _TimeManagerAppState extends State<TimeManagerApp> {
   void dispose() {
     _ticker.cancel();
     _lifecycle.dispose();
-    widget.controller.dispose();
+    widget.viewModel.dispose();
     super.dispose();
   }
 
@@ -49,6 +49,6 @@ class _TimeManagerAppState extends State<TimeManagerApp> {
     title: 'Time Manager',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
-    home: DashboardPage(controller: widget.controller),
+    home: DashboardPage(viewModel: widget.viewModel),
   );
 }
